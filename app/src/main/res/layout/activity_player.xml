@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:background="@color/black"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <androidx.media3.ui.PlayerView
+        android:id="@+id/player_view"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <LinearLayout
+        android:id="@+id/player_top_bar"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:background="#b3000000"
+        android:paddingTop="10dp"
+        android:paddingBottom="10dp"
+        android:paddingStart="12dp"
+        android:paddingEnd="8dp"
+        android:layout_gravity="top"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+        <TextView
+            android:id="@+id/player_title"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:textColor="@color/text_primary"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1" />
+        <Button
+            android:id="@+id/btn_server"
+            android:textSize="13sp"
+            android:textColor="@color/text_primary"
+            android:background="@color/surface_elevated"
+            android:minHeight="0dp"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:text="@string/server" />
+        <Button
+            android:id="@+id/btn_audio"
+            android:textSize="13sp"
+            android:textColor="@color/text_primary"
+            android:background="@color/surface_elevated"
+            android:minHeight="0dp"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginStart="8dp"
+            android:text="@string/audio" />
+        <Button
+            android:id="@+id/btn_subs"
+            android:textSize="13sp"
+            android:textColor="@color/text_primary"
+            android:background="@color/surface_elevated"
+            android:minHeight="0dp"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginStart="8dp"
+            android:text="@string/subtitles" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/player_status"
+        android:textSize="12sp"
+        android:textColor="#bbbbbb"
+        android:layout_gravity="top"
+        android:layout_marginTop="60dp"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content" />
+
+    <TextView
+        android:id="@+id/player_loading"
+        android:textSize="16sp"
+        android:textColor="@color/text_primary"
+        android:layout_gravity="center"
+        android:padding="16dp"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/loading" />
+
+    <LinearLayout
+        android:id="@+id/player_error"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:visibility="gone"
+        android:padding="24dp"
+        android:layout_gravity="center"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+        <TextView
+            android:id="@+id/player_error_text"
+            android:textSize="17sp"
+            android:textStyle="bold"
+            android:textColor="@color/text_primary"
+            android:gravity="center"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/error_generic" />
+        <Button
+            android:id="@+id/btn_player_retry"
+            android:textStyle="bold"
+            android:textColor="@color/white"
+            android:background="@drawable/btn_accent_rounded"
+            android:layout_marginTop="20dp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/retry" />
+    </LinearLayout>
+</FrameLayout>

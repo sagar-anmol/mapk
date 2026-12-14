@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <application
+        android:name="com.combinedsdk.kimotv.KimoApp"
+        android:label="@string/app_name"
+        android:theme="@android:style/Theme.Material.NoActionBar"
+        android:allowBackup="false"
+        android:supportsRtl="true">
+
+        <activity
+            android:name="com.combinedsdk.kimotv.MainActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity android:name="com.combinedsdk.kimotv.DetailActivity" android:exported="false" />
+        <activity
+            android:name="com.combinedsdk.kimotv.PlayerActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:exported="false" />
+        <activity android:name="com.combinedsdk.kimotv.TrailerActivity" android:exported="false" />
+        <activity android:name="com.combinedsdk.kimotv.WatchListActivity" android:exported="false" />
+        <activity android:name="com.combinedsdk.kimotv.TextPageActivity" android:exported="false" />
+        <activity android:name="com.combinedsdk.kimotv.DownloadsActivity" android:exported="false" />
+        <activity android:name="com.combinedsdk.kimotv.HistoryActivity" android:exported="false" />
+        <activity android:name="com.combinedsdk.kimotv.PlaylistsActivity" android:exported="false" />
+        <activity android:name="com.combinedsdk.kimotv.PlaylistDetailActivity" android:exported="false" />
+    </application>
+</manifest>

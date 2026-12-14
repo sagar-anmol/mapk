@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical"
+    android:layout_width="112dp"
+    android:layout_height="wrap_content"
+    android:layout_marginEnd="8dp">
+    <ImageView
+        android:id="@+id/poster_image"
+        android:background="@color/surface"
+        android:scaleType="centerCrop"
+        android:layout_width="112dp"
+        android:layout_height="168dp" />
+    <TextView
+        android:id="@+id/poster_title"
+        android:textSize="12sp"
+        android:textColor="@color/text_primary"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:layout_marginTop="4dp"
+        android:layout_width="112dp"
+        android:layout_height="wrap_content" />
+</LinearLayout>

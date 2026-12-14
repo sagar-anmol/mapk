@@ -1,0 +1,10 @@
+*.iml
+.gradle/
+build/
+*/build/
+.kotlin/
+local.properties
+.idea/
+rust-core/target/
+sdk-rust/target/
+crowdin/
