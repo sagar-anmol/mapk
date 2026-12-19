@@ -17,6 +17,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 
 data class TitleItem(
@@ -34,6 +35,12 @@ data class TitleItem(
 
 object Catalog {
     @Volatile private var cache: List<TitleItem>? = null
+    private val live = ConcurrentHashMap<Pair<Int, String>, TitleItem>()
+
+    /** Keep live TMDB results addressable by id for detail/player/watchlist screens. */
+    fun remember(items: Collection<TitleItem>) {
+        for (item in items) live[item.id to item.type] = item
+    }
 
     fun load(context: Context): List<TitleItem> {
         cache?.let { return it }
@@ -63,7 +70,7 @@ object Catalog {
     }
 
     fun byId(context: Context, id: Int, type: String): TitleItem? =
-        load(context).firstOrNull { it.id == id && it.type == type }
+        live[id to type] ?: load(context).firstOrNull { it.id == id && it.type == type }
 }
 
 object ImageLoader {

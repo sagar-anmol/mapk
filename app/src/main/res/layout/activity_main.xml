@@ -207,6 +207,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content" />
                 <HorizontalScrollView
+                    android:id="@+id/scroll_provider"
                     android:scrollbars="none"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content">
@@ -229,6 +230,7 @@
                     android:layout_height="wrap_content"
                     android:text="@string/popular_movies" />
                 <HorizontalScrollView
+                    android:id="@+id/scroll_movies_popular"
                     android:scrollbars="none"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content">
@@ -251,6 +253,7 @@
                     android:layout_height="wrap_content"
                     android:text="@string/popular_tv" />
                 <HorizontalScrollView
+                    android:id="@+id/scroll_tv_popular"
                     android:scrollbars="none"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content">
@@ -273,6 +276,7 @@
                     android:layout_height="wrap_content"
                     android:text="@string/trending" />
                 <HorizontalScrollView
+                    android:id="@+id/scroll_trending"
                     android:scrollbars="none"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content">

@@ -21,7 +21,7 @@ class DetailActivity : Activity() {
 
         val id = intent.getIntExtra("tmdb_id", 0)
         val type = intent.getStringExtra("type") ?: "movie"
-        item = Catalog.byId(this, id, type) ?: TitleItem(
+        item = if (!intent.getStringExtra("title").isNullOrBlank()) TitleItem(
             id = id, type = type,
             title = intent.getStringExtra("title") ?: "",
             year = intent.getStringExtra("year") ?: "",
@@ -30,7 +30,17 @@ class DetailActivity : Activity() {
             poster = intent.getStringExtra("poster") ?: "",
             backdrop = intent.getStringExtra("backdrop") ?: "",
             ott = emptyList(), anime = intent.getBooleanExtra("anime", false),
-        )
+        ) else (Catalog.byId(this, id, type) ?: TitleItem(
+            id = id, type = type,
+            title = intent.getStringExtra("title") ?: "",
+            year = intent.getStringExtra("year") ?: "",
+            genres = intent.getStringExtra("genres")?.split(" • ") ?: emptyList(),
+            overview = intent.getStringExtra("overview") ?: "",
+            poster = intent.getStringExtra("poster") ?: "",
+            backdrop = intent.getStringExtra("backdrop") ?: "",
+            ott = emptyList(), anime = intent.getBooleanExtra("anime", false),
+        ))
+        Catalog.remember(listOf(item))
 
         findViewById<ImageButton>(R.id.btn_back_detail).setOnClickListener { finishWithFade() }
         ImageLoader.loadInto(findViewById<ImageView>(R.id.detail_backdrop), item.backdrop)
@@ -87,10 +97,18 @@ class DetailActivity : Activity() {
             PlaylistDialog.showAdd(this, item); true
         }
 
-        val similar = Catalog.load(this).filter { it.id != item.id && it.genres.any { g -> g in item.genres } }.take(10)
         val row = findViewById<LinearLayout>(R.id.row_similar)
-        for (s in similar) {
-            KimoNav.inflatePoster(row, s) { KimoNav.openDetail(this, s) }
+        fun fillSimilar(list: List<TitleItem>) {
+            row.removeAllViews()
+            for (s in list.filter { it.id != item.id }.take(10)) {
+                KimoNav.inflatePoster(row, s) { KimoNav.openDetail(this, s) }
+            }
+        }
+        fillSimilar(Catalog.load(this).filter { it.genres.any { g -> g in item.genres } })
+        Tmdb.fetch("similar", item.type, 1, id = item.id) { res ->
+            res.getOrNull()?.results?.takeIf { it.isNotEmpty() }?.let { live ->
+                runOnUiThread { fillSimilar(live) }
+            }
         }
     }
 }
