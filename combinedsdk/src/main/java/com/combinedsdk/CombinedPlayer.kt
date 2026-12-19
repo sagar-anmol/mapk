@@ -67,15 +67,20 @@ class CombinedPlayer(context: Context) {
     private fun playAt(i: Int) {
         val source = queue.getOrNull(i) ?: return
         val factory = DefaultHttpDataSource.Factory()
-            .setUserAgent("CombinedSDK/0.1 (Android)")
+            .setUserAgent("Mozilla/5.0 (Linux; Android; KimoTv/1.0)")
             .setDefaultRequestProperties(source.headers)
             .setAllowCrossProtocolRedirects(true)
+            .setConnectTimeoutMs(12_000)
+            .setReadTimeoutMs(15_000)
         val item = MediaItem.fromUri(source.url)
+        val url = source.url.lowercase()
+        val isDash = source.kind == "dash" || url.contains(".mpd")
+        // Direct files (.mp4/.mkv/.mkp/etc.) must be progressive. Treating
+        // every non-.mp4 URL as HLS made direct-file sources fail or hang.
+        val isHls = source.kind == "hls" || url.contains(".m3u8") || url.contains("/hls/")
         val mediaSource = when {
-            source.kind == "dash" || source.url.contains(".mpd") ->
-                DashMediaSource.Factory(factory).createMediaSource(item)
-            source.kind == "hls" || source.url.contains(".m3u8") || !source.url.contains(".mp4") ->
-                HlsMediaSource.Factory(factory).createMediaSource(item)
+            isDash -> DashMediaSource.Factory(factory).createMediaSource(item)
+            isHls -> HlsMediaSource.Factory(factory).createMediaSource(item)
             else -> ProgressiveMediaSource.Factory(factory).createMediaSource(item)
         }
         player.setMediaSource(mediaSource)

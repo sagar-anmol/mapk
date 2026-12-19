@@ -59,6 +59,9 @@ class DetailActivity : Activity() {
             })
         }
 
+        // Warm the fast-source cache while the user is still reading the detail page.
+        FastSources.prefetch(item)
+
         findViewById<Button>(R.id.btn_play).setOnClickListener { KimoNav.openPlayer(this, item) }
         findViewById<Button>(R.id.btn_trailer).setOnClickListener { KimoNav.openTrailer(this, item) }
         val watchBtn = findViewById<Button>(R.id.btn_watchlist)

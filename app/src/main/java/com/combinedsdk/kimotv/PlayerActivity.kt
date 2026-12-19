@@ -85,9 +85,7 @@ class PlayerActivity : Activity() {
     private fun load() {
         findViewById<View>(R.id.player_loading).visibility = View.VISIBLE
         findViewById<View>(R.id.player_error).visibility = View.GONE
-        KimoSdk.sdk.fetchCombined(
-            CombinedRequest(type = item.type, id = item.id.toString(), season = season, episode = episode, verify = true, expand = true)
-        ) { res ->
+        FastSources.fetch(item, season, episode) { res ->
             res.onSuccess { data ->
                 runOnUiThread {
                     result = data

@@ -197,6 +197,7 @@ class MainActivity : Activity() {
             findViewById<TextView>(R.id.hero_title).text = hero.title
             findViewById<TextView>(R.id.hero_meta).text =
                 listOf(hero.year, hero.genres.take(2).joinToString(" • ")).filter { it.isNotBlank() }.joinToString(" • ")
+            FastSources.prefetch(hero)
             findViewById<Button>(R.id.hero_play).setOnClickListener { KimoNav.openPlayer(this, hero) }
             findViewById<Button>(R.id.hero_trailer).setOnClickListener { KimoNav.openTrailer(this, hero) }
         }

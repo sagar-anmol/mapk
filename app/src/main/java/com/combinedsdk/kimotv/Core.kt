@@ -67,35 +67,166 @@ object Catalog {
 }
 
 object ImageLoader {
-    private val executor = Executors.newCachedThreadPool()
+    private val executor = Executors.newFixedThreadPool(4)
     private val main = Handler(Looper.getMainLooper())
     private val cache = object : LruCache<String, Bitmap>((Runtime.getRuntime().maxMemory() / 1024 / 8).toInt()) {
-        override fun sizeOf(key: String, value: Bitmap) = value.byteCount / 1024
+        override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount / 1024
     }
+    private val inflight = java.util.concurrent.ConcurrentHashMap<String, MutableList<java.lang.ref.WeakReference<ImageView>>>()
+    private val lock = Any()
 
     fun loadInto(imageView: ImageView, url: String?) {
-        if (url.isNullOrBlank()) { imageView.setImageBitmap(null); return }
-        imageView.tag = url
-        cache.get(url)?.let { imageView.setImageBitmap(it); imageView.alpha = 1f; return }
+        val target = normalizeUrl(url)
+        if (target.isNullOrBlank()) {
+            imageView.tag = null
+            imageView.setImageDrawable(null)
+            imageView.alpha = 1f
+            return
+        }
+        imageView.tag = target
+        cache.get(target)?.let {
+            imageView.setImageBitmap(it)
+            imageView.alpha = 1f
+            return
+        }
+        val disk = readDisk(imageView.context.applicationContext, target, maxPxFor(target))
+        if (disk != null) {
+            cache.put(target, disk)
+            imageView.setImageBitmap(disk)
+            imageView.alpha = 1f
+            return
+        }
+        imageView.setImageDrawable(null)
         imageView.alpha = 0f
+        val shouldFetch = synchronized(lock) {
+            val list = inflight[target]
+            if (list != null) {
+                list.add(java.lang.ref.WeakReference(imageView))
+                false
+            } else {
+                inflight[target] = mutableListOf(java.lang.ref.WeakReference(imageView))
+                true
+            }
+        }
+        if (!shouldFetch) return
+        val appCtx = imageView.context.applicationContext
         executor.execute {
-            try {
-                val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-                    connectTimeout = 15_000; readTimeout = 30_000
-                    setRequestProperty("User-Agent", "KimoTvNative/1.0")
-                }
-                val bytes = conn.inputStream.use { it.readBytes() }
-                conn.disconnect()
-                val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@execute
-                cache.put(url, bmp)
-                main.post {
-                    if (imageView.tag == url) {
-                        imageView.setImageBitmap(bmp)
-                        imageView.animate().alpha(1f).setDuration(260).start()
+            val bmp = try {
+                fetchBitmap(appCtx, target, maxPxFor(target))
+            } catch (_: Exception) {
+                null
+            }
+            val waiters = synchronized(lock) { inflight.remove(target) ?: emptyList() }
+            if (bmp != null) cache.put(target, bmp)
+            main.post {
+                for (ref in waiters) {
+                    val v = ref.get() ?: continue
+                    if (v.tag == target && bmp != null) {
+                        v.setImageBitmap(bmp)
+                        if (v.alpha < 1f) v.animate().alpha(1f).setDuration(150).start() else v.alpha = 1f
                     }
                 }
-            } catch (_: Exception) { }
+            }
         }
+    }
+
+    private fun normalizeUrl(url: String?): String? {
+        val u = url?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        // TMDB originals are larger than the app needs; smaller variants load much faster.
+        return when {
+            u.contains("/t/p/w1280/") -> u.replace("/t/p/w1280/", "/t/p/w780/")
+            u.contains("/t/p/original/") -> u.replace("/t/p/original/", "/t/p/w780/")
+            else -> u
+        }
+    }
+
+    private fun maxPxFor(url: String): Int = when {
+        url.contains("/t/p/w780/") -> 900
+        url.contains("/t/p/w500/") -> 420
+        url.contains("/t/p/w342/") -> 360
+        else -> 720
+    }
+
+    private fun diskFile(context: Context, url: String): java.io.File {
+        val dir = java.io.File(context.cacheDir, "img-cache")
+        if (!dir.exists()) dir.mkdirs()
+        val name = java.security.MessageDigest.getInstance("MD5")
+            .digest(url.toByteArray())
+            .joinToString("") { "%02x".format(it) }
+        return java.io.File(dir, "$name.bin")
+    }
+
+    private fun readDisk(context: Context, url: String, maxPx: Int): Bitmap? {
+        return try {
+            val f = diskFile(context, url)
+            if (!f.exists() || f.length() <= 0L) return null
+            decodeFile(f.path, maxPx)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun fetchBitmap(context: Context, url: String, maxPx: Int): Bitmap? {
+        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 8_000
+            readTimeout = 12_000
+            instanceFollowRedirects = true
+            useCaches = true
+            setRequestProperty("User-Agent", "KimoTvNative/1.0")
+            setRequestProperty("Accept", "image/*,*/*;q=0.8")
+        }
+        try {
+            val code = conn.responseCode
+            if (code !in 200..299) return null
+            val bytes = conn.inputStream.use { input -> input.readBytes() }
+            if (bytes.isEmpty()) return null
+            val bmp = decodeBytes(bytes, maxPx) ?: return null
+            try {
+                val f = diskFile(context, url)
+                val tmp = java.io.File(f.path + ".tmp")
+                java.io.FileOutputStream(tmp).use { it.write(bytes) }
+                if (!tmp.renameTo(f)) {
+                    tmp.copyTo(f, overwrite = true)
+                    tmp.delete()
+                }
+            } catch (_: Exception) { }
+            return bmp
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    private fun decodeBytes(bytes: ByteArray, maxPx: Int): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        val opts = BitmapFactory.Options().apply {
+            inSampleSize = sampleSize(bounds.outWidth, bounds.outHeight, maxPx)
+            inPreferredConfig = Bitmap.Config.RGB_565
+        }
+        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
+    }
+
+    private fun decodeFile(path: String, maxPx: Int): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(path, bounds)
+        val opts = BitmapFactory.Options().apply {
+            inSampleSize = sampleSize(bounds.outWidth, bounds.outHeight, maxPx)
+            inPreferredConfig = Bitmap.Config.RGB_565
+        }
+        return BitmapFactory.decodeFile(path, opts)
+    }
+
+    private fun sampleSize(width: Int, height: Int, maxPx: Int): Int {
+        if (width <= 0 || height <= 0) return 1
+        var sample = 1
+        var w = width
+        var h = height
+        while (w / 2 >= maxPx || h / 2 >= maxPx) {
+            w /= 2
+            h /= 2
+            sample *= 2
+        }
+        return sample.coerceAtLeast(1)
     }
 }
 
