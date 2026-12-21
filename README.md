@@ -21,19 +21,17 @@ sources, multi-audio/subtitle HLS, and a bundled Media3 player.
 |---|---|
 | `app/` | The kimoTv native app (Kotlin UI, catalog bundled in `assets/catalog.json`) |
 | `combinedsdk/` | Combined SDK Android library (Kotlin API + Rust `.so` for arm64-v8a / armeabi-v7a / x86_64) |
-| `rust-core/` | JNI bridge crate (rebuilds `libcombinedsdk.so`) |
-| `sdk-rust/` | Shared Rust signed-link crate used by `rust-core` and the desktop CLI |
 | `apk/kimotv-native-debug.apk` | Prebuilt debug APK (install directly) |
 
 ## Build
 
 Requirements: JDK 17+, Android SDK platform 35, NDK 27 (for native rebuilds), Rust stable with Android targets.
 
-```bash
-# Native libraries (optional — prebuilt .so files are already in combinedsdk/src/main/jniLibs)
-export ANDROID_NDK_HOME="$HOME/Android/Sdk/ndk/27.0.12077973"
-./build-libs.sh
+Native libraries ship prebuilt in `combinedsdk/src/main/jniLibs` (`libcombinedsdk.so`
+for signed links, `libtakila.so` for on-device extraction); no Rust rebuild is needed
+to build the app.
 
+```bash
 # App APK (secret is injected at build time only — never commit it)
 ./gradlew :app:assembleDebug -PcombinedSecret=YOUR_DEV_SECRET
 # -> app/build/outputs/apk/debug/app-debug.apk
