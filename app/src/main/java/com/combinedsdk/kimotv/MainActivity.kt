@@ -81,6 +81,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        TakilaApi.checkUpdateAndPrompt(this)
         selectedCountry = KimoPrefs.country(this) ?: "india"
         selectedProvider = KimoPrefs.provider(this) ?: "netflix"
 

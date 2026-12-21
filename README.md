@@ -2,7 +2,7 @@
 
 A native Android (Kotlin, Views/XML) streaming-discovery app with playback
 powered by the **Combined SDK**: signed capability links minted by the Rust
-core, combined ZXC+Bingr+third-party extraction on the Worker, codenamed
+core, combined ZXC+Takila+third-party extraction on the Worker, codenamed
 sources, multi-audio/subtitle HLS, and a bundled Media3 player.
 
 ## Highlights
